@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# 비밀 정보 (API Key는 절대 커밋하지 않기)
+.env
+.env.*
+
+# 도구 출력물
+.gitgen_*.txt
+
+# OS / 편집기
+.DS_Store
+.vscode/
+.idea/
