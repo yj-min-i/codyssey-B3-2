@@ -1,0 +1,32 @@
+# ai-gitgen 팀 컨벤션 예시
+# 사용법: 이 파일을 적용할 저장소 루트에 `.ai-gitgen.yml` 이름으로 복사하면 자동 적용됩니다.
+#         또는 `python main.py commit --convention 경로/파일.yml` 로 직접 지정할 수 있습니다.
+# 문법: key: value / 목록은 "- 항목" 또는 [a, b] / 정규식은 '작은따옴표'로 감싸기
+
+language: ko                      # ko | en
+commit_types: [feat, fix, docs, refactor, test, chore, style]
+scope: required                   # required | optional | none
+commit_title_max: 50              # 권장 길이 (최대 72자는 항상 강제)
+commit_body: true                 # 본문 불릿 포함 여부
+
+pr_title_format: "[미션명] type: 요약  (예: [B2-1] feat: 지출 통계 기능 추가)"
+pr_extra_sections:                # Why / What / How to Test 뒤에 추가할 섹션
+  - Screenshots
+pr_checklist:                     # PR 본문 끝에 체크리스트로 그대로 붙음 (AI 생성 아님)
+  - 로컬에서 python main.py 실행 확인
+  - README 사용법 갱신 여부 확인
+  - 민감정보(API Key, 개인정보) 미포함 확인
+
+tone: "커밋은 '~ 추가/수정/삭제' 같은 명사형으로 끝내고, PR 본문은 '~했습니다' 존댓말"
+rules:
+  - "scope는 변경된 파일/폴더 이름을 영어 소문자로 쓴다 (예: cli, storage, readme)"
+  - "한 커밋 제목에는 한 가지 변경만 담는다"
+
+safe_mode:
+  max_files: 10
+  max_lines: 200
+  exclude_files:
+    - '*.csv'
+    - 'data/*.json'
+  mask_patterns:
+    student_id: '\b20\d{8}\b'
