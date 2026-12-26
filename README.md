@@ -238,8 +238,8 @@ feat: AI 커밋·PR 생성기와 안전한 diff 처리 추가
 ```bash
 python3 main.py commit --temperature 0     # 2번
 python3 main.py commit --temperature 1.2   # 2번
-python3 main.py commit --max-tokens 800
-python3 main.py commit --max-tokens 100
+python3 main.py pr --base HEAD~1 --max-tokens 800
+python3 main.py pr --base HEAD~1 --max-tokens 100
 ```
 
 #### temperature 0 vs 1.2 (각 2회)
@@ -285,30 +285,65 @@ docs: 예제 설정 파일에 비교용 주석 추가
 
 > 문자 유사도는 Python `difflib`로 계산한 두 결과의 겹침 정도(100% = 같음)입니다. temperature가 높을수록 같은 입력에서도 표현이 달라지는 정도가 커지는 것이 기대 동작입니다.
 
-#### max-tokens 800 vs 100
+#### max-tokens 800 vs 100 (PR 본문 기준)
+
+커밋 메시지는 약 78자로 짧아서 `--max-tokens 100`으로도 잘리지 않았습니다(같은 결과, 잘림 경고 없음). 그래서 답이 긴 **PR 본문**으로 다시 측정했습니다. 같은 diff(마지막으로 병합한 PR의 변경, `--base HEAD~1`)에 max-tokens만 바꿔 실행한 실제 결과입니다. 실행일 2026-12-26.
+
+```bash
+python3 main.py pr --base HEAD~1 --max-tokens 800
+python3 main.py pr --base HEAD~1 --max-tokens 100
+```
 
 **max-tokens 800**
 
 ```text
-docs: 예제 설정 파일에 비교용 주석 추가
+fix: max-tokens로 끊긴 AI 응답 복구 및 문서 보강
 
-- examples/ai-gitgen.example.yml에 비교용 임시 변경 주석을 추가함
+## Why
+- 변경 내용으로 미루어 볼 때, max-tokens가 낮아져 AI 응답이 중간에 끊기는 경우에도 가능한 범위의 결과를 활용할 필요가 있었습니다.
+- README의 파라미터 설명과 실제 비교 예시를 보강해 temperature와 max-tokens의 동작 차이를 더 명확히 전달하려는 목적이 있어 보입니다.
+
+## What
+- gitgen/formatter.py에서 `salvage_json()`을 추가해, JSON 응답이 완전히 닫히지 않아도 `title`과 목록형 필드의 읽을 수 있는 부분을 복구하도록 했습니다.
+- `finalize_commit()`과 `finalize_pr()`가 `extract_json()` 실패 시 `salvage_json()`을 먼저 시도하고, 복구가 이뤄졌을 때는 끊긴 응답을 사용했다는 경고 체크를 남기도록 변경했습니다.
+- `Check.render()`의 `[WARN] ` 태그를 `[WARN]`으로 정리해 경고 출력 형식을 통일했습니다.
+- tests/test_units.py에 잘린 JSON 응답을 커밋/PR 각각에서 복구하는 단위 테스트를 추가했습니다.
+- README.md에 temperature / max-tokens 실제 비교 섹션과 9-2 설명을 보강해, 옵션이 결과에 미치는 영향을 예시와 함께 설명했습니다.
+
+## How to Test
+- `python -m unittest tests.test_units`를 실행해 추가된 잘린 JSON 복구 테스트가 통과하는지 확인합니다.
+- `python3 main.py commit --max-tokens 100`처럼 낮은 max-tokens 조건에서 실행해, 응답이 끊겨도 가능한 범위의 제목/본문이 생성되고 경고가 표시되는지 확인합니다.
+- `python3 main.py pr --max-tokens 100`으로 실행해, PR 초안에서도 잘린 JSON이 부분 복구되는지 확인합니다.
 ```
 
 **max-tokens 100**
 
 ```text
-docs: 예제 설정 파일에 비교용 주석 추가
+fix: max-tokens로 끊긴 AI 응답 복구 및 문서 보강
 
-- examples/ai-gitgen.example.yml에 비교용 임시 변경 주석을 추가함
+## Why
+- 변경 내용으로 미루어 볼 때, max-tokens가 작아져 JSON 응답이 중간에 끊기는 경우에도 가능한 범위의 결과를 살려야 했습니다.
+
+## What
+- 변경 파일: README.md, gitgen/formatter.py, tests/test_units.py
+
+## How to Test
+- 변경된 기능을 로컬에서 실행해 기존 동작과 새 동작을 확인
 ```
 
-| 비교 | 커밋 메시지 길이(글자) | 잘림 경고 |
-|---|---|---|
-| max-tokens 800 | 78 | 없음 |
-| max-tokens 100 | 78 | 없음 |
+```text
+[WARN] 응답이 --max-tokens 한도에 걸려 잘렸을 수 있습니다. 필요하면 --max-tokens 값을 늘리세요.
+[CHECK] AI 응답이 중간에 끊겨 읽을 수 있는 부분만 사용함 ✎ 자동 수정
+[CHECK] ## What 섹션이 비어 있어 기본 불릿을 넣음 ✎ 자동 수정
+[CHECK] ## How to Test 섹션이 비어 있어 기본 불릿을 넣음 ✎ 자동 수정
+```
 
-> 한도가 작으면 응답이 중간에 끊기고, 도구는 `[WARN]`으로 알린 뒤 규칙에 맞게 보정합니다(9-2 참고).
+| 비교 | 잘림 경고 | AI가 직접 채운 섹션 | 비어서 기본 불릿으로 채운 섹션 |
+|---|---|---|---|
+| max-tokens 800 | 없음 | 3 / 3 | 0 |
+| max-tokens 100 | 있음 | 1 / 3 | 2 |
+
+> 한도가 작으면 응답이 중간에 끊기고, 도구는 `[WARN]`으로 알린 뒤 끊긴 응답에서 읽을 수 있는 부분(제목, 완성된 불릿)만 살리고 빈 섹션은 기본 불릿으로 채워 규칙(Why/What/How to Test 각 1개 이상)을 지킵니다(9-2 참고). 반대로 답이 한도보다 짧으면 max-tokens를 줄여도 결과가 달라지지 않습니다.
 
 ## 5. CLI 옵션 전체 목록
 
