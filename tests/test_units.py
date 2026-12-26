@@ -142,6 +142,20 @@ class FormatterTest(unittest.TestCase):
         res = formatter.finalize_commit(raw, Convention(), True, ["src/db.py"])
         self.assertIn("변경 파일: src/db.py", res.body)
 
+    def test_truncated_json_salvaged(self):
+        raw = '{"title": "feat: 로그인 추가", "body": ["auth.py에 login 함수 추가", "비밀번'
+        res = formatter.finalize_commit(raw, Convention(), True, ["auth.py"])
+        self.assertEqual(res.title, "feat: 로그인 추가")
+        self.assertEqual(res.body, ["auth.py에 login 함수 추가"])
+        self.assertTrue(any("끊겨" in c.message for c in res.checks))
+
+    def test_truncated_pr_salvaged(self):
+        raw = '{"title": "docs: README 보완", "why": ["예시 부족"], "what": ["README.md 수정"], "how_to'
+        res = formatter.finalize_pr(raw, Convention(), ["README.md"])
+        self.assertEqual(res.title, "docs: README 보완")
+        self.assertEqual(res.sections["Why"], ["예시 부족"])
+        self.assertIn("How to Test", res.sections)
+
     def test_non_json_fallback(self):
         res = formatter.finalize_commit("docs: README 보완\n\n- 설치 방법 추가", Convention(), True, ["README.md"])
         self.assertEqual(res.title, "docs: README 보완")

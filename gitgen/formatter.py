@@ -26,7 +26,7 @@ class Check:
 
     def render(self) -> str:
         mark = "✔" if self.ok else ("✎ 자동 수정" if self.fixed else "✘")
-        tag = "[CHECK]" if self.ok or self.fixed else "[WARN] "
+        tag = "[CHECK]" if self.ok or self.fixed else "[WARN]"
         return f"{tag} {self.message} {mark}"
 
 
@@ -75,6 +75,24 @@ def extract_json(text: str) -> dict | None:
         if isinstance(data, dict):
             return data
     return None
+
+
+def salvage_json(text: str, list_keys: list[str]) -> dict | None:
+    """max_tokens에 걸려 JSON이 중간에 끊긴 응답에서 읽을 수 있는 부분만 건진다.
+
+    예: '{"title": "feat: 로그인 추가", "body": ["auth.py에'  → title과 완성된 불릿만 사용
+    """
+    if "{" not in text:
+        return None
+    data: dict = {}
+    title = re.search(r'"title"\s*:\s*"((?:[^"\\]|\\.)*)', text)
+    if title:
+        data["title"] = title.group(1)
+    for key in list_keys:
+        m = re.search(r'"%s"\s*:\s*\[(.*?)(?:\]|$)' % key, text, re.S)
+        if m:
+            data[key] = re.findall(r'"((?:[^"\\]|\\.)*)"', m.group(1))
+    return data or None
 
 
 def _to_bullets(value) -> list[str]:
@@ -135,6 +153,10 @@ def finalize_commit(raw_text: str, conv: Convention, include_body: bool, changed
     checks: list[Check] = []
     data = extract_json(raw_text)
     if data is None:
+        data = salvage_json(raw_text, ["body"])
+        if data is not None:
+            checks.append(Check(False, "AI 응답이 중간에 끊겨 읽을 수 있는 부분만 사용함", fixed=True))
+    if data is None:
         lines = [l for l in raw_text.strip().splitlines() if l.strip()]
         data = {"title": lines[0] if lines else "", "body": lines[1:]}
         checks.append(Check(False, "AI 응답이 JSON 형식이 아니어서 첫 줄을 제목으로 해석함", fixed=True))
@@ -192,6 +214,10 @@ def _file_bullet(changed_files: list[str]) -> str:
 def finalize_pr(raw_text: str, conv: Convention, changed_files: list[str]) -> PRResult:
     checks: list[Check] = []
     data = extract_json(raw_text)
+    if data is None:
+        data = salvage_json(raw_text, ["why", "what", "how_to_test"])
+        if data is not None:
+            checks.append(Check(False, "AI 응답이 중간에 끊겨 읽을 수 있는 부분만 사용함", fixed=True))
     if data is None:
         data = _parse_markdown_pr(raw_text)
         checks.append(Check(False, "AI 응답이 JSON 형식이 아니어서 마크다운 헤더 기준으로 해석함", fixed=True))
