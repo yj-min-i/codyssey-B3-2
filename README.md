@@ -129,65 +129,74 @@ python3 ~/codyssey-B3-2/main.py commit
 ### 커밋 메시지 생성 — `python3 main.py commit`
 
 ```text
-[INFO] 현재 브랜치: feature/commit-pr-generator
-[INFO] Git status 수집 완료: 3개 파일 변경 감지 (staged 3, unstaged 0, untracked 0)
-[INFO] Git diff 수집 완료: 128줄 (기준: staged (git diff --cached))
-[SAFE] safe-mode ON: 마스킹 0건(없음), 제외 파일 0개, 전송 3/3개 파일, 128/128줄
-[INFO] AI API 요청 중... (provider=anthropic, model=claude-haiku-4-5, temperature=0.3, max_tokens=800)
+[INFO] 현재 브랜치: main
+[INFO] Git status 수집 완료: 17개 파일 변경 감지 (staged 3, unstaged 0, untracked 14)
+[INFO] Git diff 수집 완료: 65줄 (기준: staged (git diff --cached))
+[SAFE] safe-mode ON: 마스킹 0건(없음), 제외 파일 0개, 전송 3/3개 파일, 65/65줄
+[INFO] AI API 요청 중... (provider=openai, model=gpt-5.4-mini, temperature=0.3, max_tokens=800, base_url=https://copa.codyssey.kr/v1)
 [INFO] AI API 호출 횟수: 1회 (최대 2회)
 [DONE] 커밋 메시지 생성 완료
 
 ==================== Commit Message ====================
-feat(cli): Git 변경 사항 기반 커밋 메시지 생성 기능 추가
+chore: 기본 패키지와 예외 구조 추가
 
-- main.py, gitgen/git_collector.py에 git status/diff 수집 로직 추가
-- 커밋 제목 길이와 type 형식을 검증하는 후처리 적용
+- gitgen/__init__.py, gitgen/errors.py에 패키지 버전과 공통 예외 클래스를 추가
+- AI API 오류에 상태 코드, 재시도 가능 여부, 파라미터 오류 여부를 담도록 구성
+- .gitignore에 Python, 환경변수, 편집기 산출물 제외 규칙을 추가
 ========================================================
 
 ---- 형식 검증 결과 ----
-[CHECK] 커밋 제목 1줄, 36자 (권장 50자 이내 / 최대 72자) ✔
+[CHECK] 커밋 제목 1줄, 23자 (권장 50자 이내 / 최대 72자) ✔
 [CHECK] 제목 형식 'type(scope): 요약' (type: feat, fix, docs, refactor, test, chore, style) ✔
-[CHECK] 본문 불릿 2개 (변경 파일/핵심 변경 포함) ✔
+[CHECK] 본문 불릿 3개 (변경 파일/핵심 변경 포함) ✔
+[INFO] 결과를 파일로 저장했습니다: .gitgen_commit.txt
 
 [NOTE] AI가 만든 초안입니다. 내용이 실제 변경과 맞는지 검토한 뒤 적용하세요.
-[TIP] 적용 방법: git add <파일> → git commit  (편집기에 위 메시지를 붙여넣기)
+[TIP] 적용 방법: git add <파일> → git commit -F .gitgen_commit.txt
 ```
 
 ### PR 제목/본문 생성 — `python3 main.py pr`
 
 ```text
 [INFO] 현재 브랜치: feature/commit-pr-generator
-[INFO] Git status 수집 완료: 0개 파일 변경 감지 (staged 0, unstaged 0, untracked 0)
-[INFO] Git diff 수집 완료: 412줄 (기준: main...HEAD (git diff main...HEAD))
-[SAFE] safe-mode ON: 마스킹 0건(없음), 제외 파일 0개, 전송 6/9개 파일, 200/412줄, 일부 잘림
-[INFO] AI API 요청 중... (provider=anthropic, model=claude-haiku-4-5, temperature=0.3, max_tokens=800)
+[INFO] Git status 수집 완료: 7개 파일 변경 감지 (staged 0, unstaged 0, untracked 7)
+[INFO] Git diff 수집 완료: 1036줄 (기준: main...HEAD (git diff main...HEAD))
+[SAFE] safe-mode ON: 마스킹 4건(secret_assignment 4), 제외 파일 0개, 전송 4/4개 파일, 200/1036줄, 일부 잘림
+[INFO] AI API 요청 중... (provider=openai, model=gpt-5.4-mini, temperature=0.3, max_tokens=800, base_url=https://copa.codyssey.kr/v1)
 [INFO] AI API 호출 횟수: 1회 (최대 2회)
 [DONE] PR 초안 생성 완료
 
 ======================= PR Title =======================
-feat: 커밋/PR 자동 생성 CLI 추가
+feat: AI 커밋·PR 생성기와 안전한 diff 처리 추가
 ========================================================
 
 ======================= PR Body ========================
 ## Why
-- 커밋 메시지와 PR 설명 작성에 드는 시간을 줄이기 위해 자동 생성 도구가 필요했습니다
+- 변경 내용으로 미루어 볼 때, AI를 이용해 커밋 메시지와 PR 초안을 생성하는 기능을 새로 제공하기 위해 필요한 변경으로 보입니다.
+- 외부 API로 보내기 전에 민감정보를 가리고 전송량을 제한하는 안전장치가 필요했던 것으로 보입니다.
+- 팀별 규칙을 반영해 출력 형식과 검증 기준을 조정할 수 있도록 설정 로딩이 추가된 것으로 보입니다.
 
 ## What
-- main.py에 commit / pr 하위 명령과 --model, --temperature, --max-tokens 옵션 추가
-- gitgen/safety.py에 민감정보 마스킹과 diff 전송량 제한(safe-mode) 구현
-- gitgen/formatter.py에 제목 길이와 Why/What/How to Test 섹션 검증 추가
+- main.py에 CLI 진입점을 추가해 commit/pr 명령, AI 제공자 옵션, 출력/검증 흐름을 한 번에 실행할 수 있게 했습니다.
+- gitgen/convention.py에서 .ai-gitgen.yml 설정을 읽는 Convention 모델과 간단한 YAML 파서를 구현해 언어, 커밋 타입, PR 섹션, 체크리스트 등을 구성할 수 있게 했습니다.
+- gitgen/formatter.py에서 AI 응답을 해석한 뒤 제목/본문 길이와 형식을 검사하고, 필요 시 자동 수정한 결과를 터미널 출력용 텍스트로 정리하도록 했습니다.
+- gitgen/safety.py에서 diff 전송 전 민감정보 마스킹, 파일 제외, 줄 수/파일 수 제한을 적용하는 safe-mode 처리를 추가했습니다.
 
 ## How to Test
-- export AI_API_KEY="YOUR_KEY" 설정 후 python3 main.py commit 실행
-- feature 브랜치에서 python3 main.py pr 실행 후 세 섹션이 모두 출력되는지 확인
-- python3 -m unittest discover -s tests -t . 로 테스트 실행
+- 프로젝트 루트에서 `python main.py --help`를 실행해 commit/pr 하위 명령과 공통 옵션이 노출되는지 확인합니다.
+- `python main.py commit` 또는 `python main.py pr`를 실행해 Git 변경사항을 바탕으로 결과가 생성되는지 확인합니다.
+- `.ai-gitgen.yml`을 임시로 작성한 뒤 다시 실행해 설정값이 반영되는지 확인합니다.
+- 민감정보가 포함된 예시 diff를 대상으로 실행해 `[MASKED:...]` 형태로 가려지고 제외 규칙이 적용되는지 확인합니다.
 ========================================================
 
 ---- 형식 검증 결과 ----
-[CHECK] PR 제목 1줄, 23자 (최대 80자) ✔
-[CHECK] ## Why 섹션 불릿 1개 ✔
-[CHECK] ## What 섹션 불릿 3개 ✔
-[CHECK] ## How to Test 섹션 불릿 3개 ✔
+[CHECK] PR 제목 1줄, 34자 (최대 80자) ✔
+[CHECK] ## Why 섹션 불릿 3개 ✔
+[CHECK] ## What 섹션 불릿 4개 ✔
+[CHECK] ## How to Test 섹션 불릿 4개 ✔
+[INFO] 결과를 파일로 저장했습니다: .gitgen_pr.txt
+
+[NOTE] AI가 만든 초안입니다. 내용이 실제 변경과 맞는지 검토한 뒤 적용하세요.
 ```
 
 ### API Key가 없을 때
